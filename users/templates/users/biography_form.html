@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% load wagtailcore_tags %}
+
+{% block title %}My biography{% endblock %}
+
+{% block extra_css %}
+<link
+    href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+    rel="stylesheet"
+/>
+<style>
+    /* Hide the raw textarea; Quill provides the editing surface. */
+    .bio-editor-textarea { display: none; }
+    #bio-editor { min-height: 12rem; background: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="biography">
+    <h1>My biography</h1>
+
+    {% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+        <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if biography %}
+    <p class="bio-status">
+        Current status:
+        <strong class="status status--{{ biography.moderation_status }}">
+            {{ biography.moderation_status_label }}
+        </strong>
+    </p>
+
+    {% if biography.moderation_status == "rejected" %}
+    <p class="bio-help">
+        A moderator requested changes. Please edit your biography below and
+        resubmit it for review.
+    </p>
+    {% elif biography.moderation_status == "pending" %}
+    <p class="bio-help">
+        Your biography is awaiting review. You can keep editing, but new changes
+        will be reviewed once the current submission is resolved.
+    </p>
+    {% endif %}
+
+    {% if biography.live %}
+    <section class="bio-published">
+        <h2>Published biography</h2>
+        <div>{{ biography.bio|richtext }}</div>
+    </section>
+    {% endif %}
+    {% else %}
+    <p class="bio-help">You don't have a biography yet. Create one below.</p>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div id="bio-editor"></div>
+        <button type="submit">
+            {% if biography %}Save changes{% else %}Create biography{% endif %}
+        </button>
+    </form>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+    (function () {
+        var textarea = document.getElementById("id_bio");
+        if (!textarea) {
+            return;
+        }
+        textarea.classList.add("bio-editor-textarea");
+
+        var editor = new Quill("#bio-editor", {
+            theme: "snow",
+            modules: {
+                toolbar: [
+                    ["bold", "italic", "underline"],
+                    [{ list: "ordered" }, { list: "bullet" }],
+                    ["link"],
+                    ["clean"],
+                ],
+            },
+        });
+
+        // Seed the editor with any existing biography HTML.
+        if (textarea.value) {
+            editor.clipboard.dangerouslyPasteHTML(textarea.value);
+        }
+
+        // Sync the editor's HTML back into the textarea before submitting.
+        editor.on("text-change", function () {
+            textarea.value = editor.root.innerHTML;
+        });
+        textarea.form.addEventListener("submit", function () {
+            textarea.value = editor.root.innerHTML;
+        });
+    })();
+</script>
+{% endblock %}
+

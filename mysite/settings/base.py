@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "blog",
     "home",
     "search",
+    "users",
     "wagtail.contrib.forms",
     "wagtail.contrib.redirects",
     "wagtail.embeds",
@@ -183,3 +184,27 @@ WAGTAILDOCS_EXTENSIONS = ['csv', 'docx', 'key', 'odt', 'pdf', 'pptx', 'rtf', 'tx
 
 # Maximum upload size for documents in bytes.
 WAGTAILDOCS_MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10MB
+
+# Authentication redirects for the front-end biography pages.
+LOGIN_URL = "users:login"
+LOGIN_REDIRECT_URL = "users:edit_biography"
+LOGOUT_REDIRECT_URL = "users:login"
+
+# User biography AI moderation
+# ----------------------------
+# Which backend the `users.moderation` service should use to inspect bios.
+# "auto" uses OpenAI when OPENAI_API_KEY is set, otherwise the keyword fallback.
+USER_BIO_MODERATION_BACKEND = "auto"  # "auto" | "openai" | "keyword"
+
+# API key for the OpenAI moderation endpoint. Leave unset to use the keyword
+# fallback. Prefer providing this via an environment variable in real deployments.
+OPENAI_API_KEY = None
+
+# Terms used by the keyword fallback moderation backend. Extend as needed.
+USER_BIO_BLOCKED_TERMS = []
+
+# When a bio moderation workflow finishes, publish without requiring the
+# submitting front-end user to hold Wagtail publish permission. The custom
+# action only changes behaviour for UserBiography; other workflows are
+# unaffected.
+WAGTAIL_FINISH_WORKFLOW_ACTION = "users.workflows.publish_workflow_state"
